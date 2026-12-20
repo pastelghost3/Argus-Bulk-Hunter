@@ -181,17 +181,16 @@ def clone_and_scan(repo_url, repo_name, dry_run=False, max_age_days=30, manifest
         "--source", str(target_dir),
         "--report-format", "json",
         "--report-path", str(gitleaks_report),
-        "--config", "aggressive-gitleaks.toml", # Point to our new file
         "--no-banner"
     ]
     try:
         res = subprocess.run(gitleaks_cmd, capture_output=True, text=True)
         if res.returncode == 0:
             print("   gitleaks: clean")
-        elif res.returncode == 1:
+        elif res.returncode == 1 and gitleaks_report.exists() and gitleaks_report.stat().st_size > 2:
             print("   gitleaks: findings present")
         else:
-            print("   gitleaks failed exit=" + str(res.returncode))
+            print(f"   gitleaks failed/error exit={res.returncode}: {res.stderr[:200]}")
     except Exception as e:
         print("   gitleaks error: " + str(e))
 

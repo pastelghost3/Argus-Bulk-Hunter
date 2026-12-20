@@ -28,3 +28,4 @@ findings/
 trufflehog_*.tar.gz
 targets.txt
 *.bak*
+targets.txt

@@ -123,7 +123,7 @@ def mark_scanned(repo_name):
     m[repo_name] = {"last_scan": datetime.now().isoformat()}
     _save_manifest(m)
 
-def clone_and_scan(repo_url, repo_name, dry_run=False, max_age_days=30, manifest=None):
+def clone_and_scan(repo_url, repo_name, dry_run=False, max_age_days=30, manifest=None, fast=False):
     target_dir = RESULTS_DIR / repo_name.replace("/", "_")
     analyzer = ARGUS_PATH / "scripts" / "hybrid_analyzer.py"
 
@@ -251,6 +251,12 @@ def clone_and_scan(repo_url, repo_name, dry_run=False, max_age_days=30, manifest
     except Exception as e:
         print(f"   ⚠️ TruffleHog error: {e}")
 
+    # 3b. Fast mode: skip the full Argus analyzer
+    if fast:
+        print(f"   [fast] skipping Argus analyzer for {repo_name}")
+        mark_scanned(repo_name)
+        return
+
     # 4. Run Full Argus Pipeline
     cmd = [
         sys.executable, str(analyzer), str(target_dir),
@@ -326,7 +332,7 @@ def clone_and_scan(repo_url, repo_name, dry_run=False, max_age_days=30, manifest
     except Exception as e:
         print(f"   ❌ Argus Error: {e}")
 
-def process_targets(dry_run=False, max_new=10, max_age_days=30):
+def process_targets(dry_run=False, max_new=10, max_age_days=30, fast=False):
     if not TARGETS_FILE.exists():
         return 0
     with open(TARGETS_FILE, 'r') as f:
@@ -339,7 +345,7 @@ def process_targets(dry_run=False, max_new=10, max_age_days=30):
         if len(parts) < 2:
             continue
         repo_name = parts[-2] + "/" + parts[-1]
-        clone_and_scan(target, repo_name, dry_run=dry_run, max_age_days=max_age_days)
+        clone_and_scan(target, repo_name, dry_run=dry_run, max_age_days=max_age_days, fast=fast)
         planned += 1
         if planned >= max_new:
             print("   [cap] reached --max-new " + str(max_new) + " for targets.txt")
@@ -429,6 +435,8 @@ def _build_parser():
                    help="Skip GitHub discovery, only scan targets.txt")
     p.add_argument("--dry-run", action="store_true",
                    help="Print the plan, do not clone or scan")
+    p.add_argument("--fast", action="store_true",
+                   help="Skip full Argus analyzer; only gitleaks + trufflehog (faster)")
     return p
 
 
@@ -585,7 +593,7 @@ def main():
     total = 0
     if not args.only_new:
         total += process_targets(dry_run=args.dry_run, max_new=args.max_new,
-                                 max_age_days=args.max_age_days)
+                                 max_age_days=args.max_age_days, fast=args.fast)
 
     if not args.no_discovery:
         # Query pool — 12 targets, rotate 3 per run so each run sees
@@ -649,7 +657,7 @@ def main():
                     break
                 repo_url = item["repository"]["html_url"] + ".git"
                 clone_and_scan(repo_url, repo_name, dry_run=args.dry_run,
-                               max_age_days=args.max_age_days, manifest=manifest)
+                               max_age_days=args.max_age_days, manifest=manifest, fast=args.fast)
                 total += 1
 
     print("[done] processed " + str(total) + " repos")

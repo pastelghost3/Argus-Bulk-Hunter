@@ -29,3 +29,11 @@ trufflehog_*.tar.gz
 targets.txt
 *.bak*
 targets.txt
+probe_scan_full.log
+scanned_repos.json
+*.log
+all_secrets_global.txt
+final_results.txt
+master_secret_index.txt
+master_findings.txt
+hunt_log.json

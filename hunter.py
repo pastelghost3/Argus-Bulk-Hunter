@@ -187,8 +187,15 @@ def clone_and_scan(repo_url, repo_name, dry_run=False, max_age_days=30, manifest
         res = subprocess.run(gitleaks_cmd, capture_output=True, text=True)
         if res.returncode == 0:
             print("   gitleaks: clean")
-        elif res.returncode == 1 and gitleaks_report.exists() and gitleaks_report.stat().st_size > 2:
-            print("   gitleaks: findings present")
+        elif res.returncode == 1:
+            try:
+                _report = json.loads(gitleaks_report.read_text()) if gitleaks_report.exists() else []
+            except Exception:
+                _report = []
+            if _report:
+                print("   gitleaks: findings present")
+            else:
+                print(f"   gitleaks exit=1 but report empty; stderr: {res.stderr[:200]}")
         else:
             print(f"   gitleaks failed/error exit={res.returncode}: {res.stderr[:200]}")
     except Exception as e:

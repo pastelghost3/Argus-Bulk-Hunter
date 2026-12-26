@@ -351,6 +351,10 @@ def process_targets(dry_run=False, max_new=10, max_age_days=30, fast=False):
         if len(parts) < 2:
             continue
         repo_name = parts[-2] + "/" + parts[-1]
+        should, reason = should_scan(repo_name, max_age_days)
+        if not should:
+            print("   skip " + repo_name + ": " + reason)
+            continue
         clone_and_scan(target, repo_name, dry_run=dry_run, max_age_days=max_age_days, fast=fast)
         planned += 1
         if planned >= max_new:
